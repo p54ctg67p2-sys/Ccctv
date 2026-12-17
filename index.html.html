@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>SMART CCTV</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f30;--line:#26364b;--muted:#9aabc0;--text:#edf4fc;--green:#38d996;--amber:#ffc45c;--red:#ff6b75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:20px 16px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0;letter-spacing:.08em} .sub{font-size:12px;color:var(--muted);margin-top:5px}
+main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}
+.panel-title{font-size:14px;font-weight:700;margin-bottom:11px}
+.video-wrap{position:relative;background:#05090f;border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.placeholder{position:absolute;color:var(--muted);font-size:14px;text-align:center;padding:20px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,select{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#1b2a3e;color:var(--text);font-size:14px}
+button.primary{background:#146b50;border-color:#238b6b}button:disabled{opacity:.45}
+.status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{background:#0e1928;border:1px solid var(--line);border-radius:11px;padding:12px}
+.stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:19px;font-weight:700;margin-top:6px}
+.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.note{font-size:12px;color:var(--muted);line-height:1.55}
+#events{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto}
+#events li{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;display:flex;justify-content:space-between;gap:12px}
+#events li:last-child{border:0}.time{color:var(--muted);white-space:nowrap}
+footer{padding:0 16px 24px;text-align:center;color:var(--muted);font-size:11px}
+@media(min-width:700px){.status-grid{grid-template-columns:repeat(4,minmax(0,1fr))}main{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>SMART CCTV</h1><div class="sub">AI PERSON DETECTION · MOTION MONITORING</div></div>
+ <div id="connection" class="warn" style="font-size:12px">● 대기 중</div>
+</header>
+<main>
+ <section class="panel">
+  <div class="panel-title">실시간 카메라</div>
+  <div class="video-wrap">
+   <video id="video" autoplay muted playsinline></video>
+   <canvas id="overlay"></canvas>
+   <div id="placeholder" class="placeholder">카메라 시작을 누르면 영상이 표시됩니다.</div>
+  </div>
+  <div class="controls">
+   <select id="cameraMode" aria-label="카메라 방향">
+    <option value="environment">후면 카메라</option>
+    <option value="user">전면 카메라</option>
+   </select>
+   <button id="start" class="primary">카메라 시작</button>
+   <button id="stop" disabled>종료</button>
+  </div>
+  <p class="note">카메라 권한을 허용해야 합니다. AI 모델은 처음 실행할 때 인터넷에서 내려받습니다.</p>
+ </section>
+
+ <section class="panel">
+  <div class="panel-title">분석 상태</div>
+  <div class="status-grid">
+   <div class="stat"><div class="stat-label">AI 사람 감지</div><div id="personState" class="stat-value">대기 중</div></div>
+   <div class="stat"><div class="stat-label">움직임 감지</div><div id="motionState" class="stat-value">대기 중</div></div>
+   <div class="stat"><div class="stat-label">사람 감지 횟수</div><div id="personCount" class="stat-value">0</div></div>
+   <div class="stat"><div class="stat-label">움직임 이벤트</div><div id="motionCount" class="stat-value">0</div></div>
+  </div>
+  <p id="modelStatus" class="note" aria-live="polite">AI 모델이 아직 로드되지 않았습니다.</p>
+ </section>
+
+ <section class="panel">
+  <div class="panel-title">감지 이벤트 기록</div>
+  <ul id="events"><li><span>아직 기록된 이벤트가 없습니다.</span></li></ul>
+  <div class="controls"><button id="clear">기록 지우기</button></div>
+ </section>
+ <section class="panel">
+  <div class="panel-title">개인정보 및 작동 안내</div>
+  <p class="note">이 프로그램은 영상에서 사람 객체와 화면 내 움직임을 감지합니다. 얼굴 인식, 신원 확인, 영상 저장 및 서버 전송 기능은 포함하지 않습니다. 분석은 브라우저 안에서 수행됩니다. 실제 보안·출입 통제 용도로 사용하기 위한 제품이 아니며, 오탐과 미탐이 발생할 수 있습니다.</p>
+ </section>
+</main>
+<footer>SMART CCTV · 학습 및 시연용 프로토타입</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+(() => {
+ const video=document.getElementById('video');
+ const canvas=document.getElementById('overlay');
+ const ctx=canvas.getContext('2d');
+ const placeholder=document.getElementById('placeholder');
+ const startBtn=document.getElementById('start');
+ const stopBtn=document.getElementById('stop');
+ const connection=document.getElementById('connection');
+ const modelStatus=document.getElementById('modelStatus');
+ const personState=document.getElementById('personState');
+ const motionState=document.getElementById('motionState');
+ const personCountEl=document.getElementById('personCount');
+ const motionCountEl=document.getElementById('motionCount');
+ const events=document.getElementById('events');
+ let stream=null, model=null, running=false, busy=false, previousFrame=null;
+ let personCount=0, motionCount=0, lastPerson=false, lastMotionAt=0;
+ const motionCanvas=document.createElement('canvas');
+ motionCanvas.width=160; motionCanvas.height=120;
+ const motionCtx=motionCanvas.getContext('2d',{willReadFrequently:true});
+
+ function logEvent(message){
+   const empty=events.querySelector('li');
+   if(events.children.length===1 && empty && empty.textContent.includes('아직 기록')) events.innerHTML='';
+   const li=document.createElement('li');
+   const msg=document.createElement('span'); msg.textContent=message;
+   const time=document.createElement('span'); time.className='time';
+   time.textContent=new Date().toLocaleTimeString('ko-KR');
+   li.append(msg,time); events.prepend(li);
+   while(events.children.length>30) events.removeChild(events.lastChild);
+ }
+ function setStatus(el,text,cls){
+   el.textContent=text; el.className='stat-value '+(cls||'');
+ }
+ async function startCamera(){
+   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+     alert('이 브라우저 또는 접속 환경에서는 카메라를 사용할 수 없습니다. HTTPS 주소로 접속해 주세요.'); return;
+   }
+   startBtn.disabled=true;
+   try{
+     stream=await navigator.mediaDevices.getUserMedia({
+       audio:false,
+       video:{facingMode:{ideal:document.getElementById('cameraMode').value},width:{ideal:640},height:{ideal:480}}
+     });
+     video.srcObject=stream;
+     await video.play();
+     placeholder.style.display='none';
+     canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480;
+     running=true; stopBtn.disabled=false;
+     connection.textContent='● 카메라 연결됨'; connection.className='good';
+     logEvent('카메라가 연결되었습니다.');
+     modelStatus.textContent='AI 모델을 불러오는 중입니다. 첫 실행은 다소 시간이 걸릴 수 있습니다.';
+     if(!model){
+       if(!window.cocoSsd || !window.tf) throw new Error('AI 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+       await tf.ready();
+       model=await cocoSsd.load({base:'lite_mobilenet_v2'});
+     }
+     modelStatus.textContent='AI 모델 준비 완료 · 브라우저에서 영상 분석 중';
+     requestAnimationFrame(analyzeLoop);
+   }catch(err){
+     stopCamera();
+     modelStatus.textContent='실행 오류: '+err.message;
+     alert('시작하지 못했습니다: '+err.message);
+   }finally{
+     startBtn.disabled=false;
+   }
+ }
+ function stopCamera(){
+   running=false; busy=false;
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+   video.srcObject=null; ctx.clearRect(0,0,canvas.width,canvas.height);
+   placeholder.style.display='block';
+   stopBtn.disabled=true; startBtn.disabled=false;
+   connection.textContent='● 대기 중'; connection.className='warn';
+   setStatus(personState,'대기 중',''); setStatus(motionState,'대기 중','');
+   modelStatus.textContent='카메라가 종료되었습니다. AI 모델은 다음 실행을 위해 유지됩니다.';
+ }
+ function detectMotion(){
+   motionCtx.drawImage(video,0,0,160,120);
+   const frame=motionCtx.getImageData(0,0,160,120).data;
+   if(!previousFrame){previousFrame=new Uint8ClampedArray(frame);return false;}
+   let changed=0;
+   for(let i=0;i<frame.length;i+=4){
+     const diff=Math.abs(frame[i]-previousFrame[i])+Math.abs(frame[i+1]-previousFrame[i+1])+Math.abs(frame[i+2]-previousFrame[i+2]);
+     if(diff>75) changed++;
+   }
+   previousFrame=new Uint8ClampedArray(frame);
+   return changed/(160*120)>0.035;
+ }
+ async function analyzeLoop(){
+   if(!running || busy) return;
+   if(video.readyState<2){requestAnimationFrame(analyzeLoop);return;}
+   busy=true;
+   try{
+     const motion=detectMotion();
+     const now=Date.now();
+     if(motion){
+       setStatus(motionState,'움직임 감지','warn');
+       if(now-lastMotionAt>2500){motionCount++;motionCountEl.textContent=motionCount;logEvent('화면 내 움직임 감지');lastMotionAt=now;}
+     }else setStatus(motionState,'움직임 없음','good');
+
+     const predictions=await model.detect(video);
+     ctx.clearRect(0,0,canvas.width,canvas.height);
+     const people=predictions.filter(p=>p.class==='person' && p.score>=0.55);
+     people.forEach(p=>{
+       const [x,y,w,h]=p.bbox;
+       ctx.strokeStyle='#38d996';ctx.lineWidth=Math.max(2,canvas.width/320);
+       ctx.strokeRect(x,y,w,h);
+       ctx.fillStyle='#38d996';ctx.font='bold 15px sans-serif';
+       ctx.fillText('PERSON '+Math.round(p.score*100)+'%',x,Math.max(18,y-6));
+     });
+     if(people.length){
+       setStatus(personState,people.length+'명 감지','good');
+       if(!lastPerson){personCount++;personCountEl.textContent=personCount;logEvent('사람 객체 감지 ('+people.length+'명)');}
+     }else setStatus(personState,'감지되지 않음','');
+     lastPerson=people.length>0;
+   }catch(err){
+     modelStatus.textContent='분석 중 오류: '+err.message;
+   }finally{
+     busy=false;
+     if(running) setTimeout(()=>requestAnimationFrame(analyzeLoop),350);
+   }
+ }
+ startBtn.addEventListener('click',startCamera);
+ stopBtn.addEventListener('click',stopCamera);
+ document.getElementById('clear').addEventListener('click',()=>{events.innerHTML='<li><span>아직 기록된 이벤트가 없습니다.</span></li>';});
+ window.addEventListener('pagehide',stopCamera);
+})();
+</script>
+</body>
+</html>
